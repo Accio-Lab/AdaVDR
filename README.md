@@ -40,6 +40,7 @@
 
 # 🔥 News
 
+- [2026/12] Our paper **AdaVDR** has been accepted at **ICLR 2027**! 🎉 Training code, model checkpoints, and training data are coming soon!
 - [2026/10] We released the **[VDR-EE benchmark](https://huggingface.co/datasets/Accio-Lab/VDR-EE-Benchmark)** and evaluation code.
 - [2026/10] We updated our paper, with the main update being the RL algorithm **NASA-GRPO**, a necessity-aware segment-guided credit assignment method, improving accuracy over the SFT model by **14.0 percentage points on VideoDR** and **7.2 percentage points on VDR-EE**.
 - [2026/08] We released the AdaVDR paper on arXiv.
