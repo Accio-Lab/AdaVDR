@@ -37,5 +37,5 @@ fi
 for dataset in "${datasets[@]}"; do
   [[ -s "$dataset" ]] || { echo "Missing SFT data: $dataset" >&2; exit 1; }
 done
-[[ -f "$HERE/ms-swift/swift/__init__.py" ]] || { echo 'Run bash scripts/prepare_framework.sh sft from the repository root' >&2; exit 1; }
+[[ -f "$HERE/ms-swift/swift/__init__.py" ]] || { echo 'Run bash sft/scripts/setup.sh from the repository root' >&2; exit 1; }
 exec "${command[@]}"

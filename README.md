@@ -150,7 +150,7 @@ Run the commands from the repository root. Use separate Python 3.11 environments
 The [SFT recipe](sft/configs/adavdr_9b.sh) uses rank-8 LoRA for five epochs on one node with eight GPUs. We trained on 2,844 verified trajectories. Prepare [multimodal JSONL and videos](sft/README.md#training-data) and install [the matching PyTorch and CUDA stack](sft/README.md#environment).
 
 ```bash
-bash scripts/prepare_framework.sh sft
+bash sft/scripts/setup.sh
 python -m pip install -r sft/requirements.txt
 python -m pip install --no-build-isolation flash-attn==2.8.3
 python -m pip install --no-deps -e ./sft/ms-swift
@@ -171,7 +171,7 @@ bash sft/scripts/merge_lora.sh "$ADAPTER_DIR" "$PWD/sft/ckpt"
 We used 928 annotated questions and sampled eight responses per question on two eight-GPU nodes. In the [RL environment](rl/README.md#environment), prepare the patched Megatron-LM framework and the Python dependencies. The repository includes the [Slime training runtime](rl/slime/) and [AdaVDR algorithm code](rl/adavdr/).
 
 ```bash
-bash scripts/prepare_framework.sh rl
+bash rl/scripts/setup.sh
 python -m pip install -r rl/requirements.txt
 ```
 

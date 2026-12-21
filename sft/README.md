@@ -9,13 +9,13 @@ Run all commands from the repository root. Use separate environments for SFT and
 The training run used Python 3.11, CUDA 12.8, PyTorch 2.9.1, TorchVision 0.24.1 and eight GPUs on one node. Start with a matching PyTorch installation and the CUDA build tools.
 
 ```bash
-bash scripts/prepare_framework.sh sft
+bash sft/scripts/setup.sh
 python -m pip install -r sft/requirements.txt
 python -m pip install --no-build-isolation flash-attn==2.8.3
 python -m pip install --no-deps -e ./sft/ms-swift
 ```
 
-The preparation script checks the upstream archive digest and applies the [AdaVDR patch](patches/ms-swift.patch) to [ms-swift at 4591c73](https://github.com/modelscope/ms-swift/tree/4591c739e015756cdba779ed4ed10640c1e8a37e). This includes the Qwen video reader fallback used by the launcher. For an offline install, pass the matching GitHub tarball as the second argument after `sft`. The unpacked framework stays in `sft/ms-swift/` with its [upstream license](patches/ms-swift.LICENSE).
+The preparation script checks the upstream archive digest and applies the [AdaVDR patch](patches/ms-swift.patch) to [ms-swift at 4591c73](https://github.com/modelscope/ms-swift/tree/4591c739e015756cdba779ed4ed10640c1e8a37e). This includes the Qwen video reader fallback used by the launcher. For offline setup, run `bash sft/scripts/setup.sh /path/to/ms-swift.tar.gz` with the matching GitHub archive. The unpacked framework stays in `sft/ms-swift/` with its [upstream license](patches/ms-swift.LICENSE).
 
 ## Training data
 

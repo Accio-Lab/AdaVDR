@@ -22,12 +22,12 @@ The policy receives outcome credit across assistant tokens. Process credit is lo
 Use a dedicated Python 3.11 environment on a Ray cluster. The original setup used two nodes with eight GPUs each, CUDA 12.8, PyTorch 2.9.1, TorchVision 0.24.1, Triton 3.5.1, NVIDIA Apex, Transformer Engine 2.8.0, FlashAttention 2.8.1, FlashInfer 0.6.3 and FFmpeg. Prepare the CUDA extensions for your hardware first. The [requirements](requirements.txt) list the main Python dependencies and assume a compatible GPU runtime.
 
 ```bash
-bash scripts/prepare_framework.sh rl
+bash rl/scripts/setup.sh
 python -m pip install -r rl/requirements.txt
 hf download Accio-Lab/AdaVDR-SFT-9B --local-dir sft/ckpt
 ```
 
-The preparation script verifies the [Megatron-LM archive](https://github.com/NVIDIA/Megatron-LM/tree/1dcf0dafa884ad52ffb243625717a3471643e087) and applies [the training patch](patches/Megatron-LM.patch) in `rl/Megatron-LM/`. The matching GitHub tarball can also be passed as a second argument after `rl`. Use Git, curl, GNU tar and sha256sum on Linux. The launcher puts the included [Slime source](slime/) and the patched Megatron checkout on `PYTHONPATH`. See [framework notes](NOTICE.md).
+The preparation script verifies the [Megatron-LM archive](https://github.com/NVIDIA/Megatron-LM/tree/1dcf0dafa884ad52ffb243625717a3471643e087) and applies [the training patch](patches/Megatron-LM.patch) in `rl/Megatron-LM/`. For offline setup, run `bash rl/scripts/setup.sh /path/to/Megatron-LM.tar.gz` with the matching GitHub archive. Use Git, curl, GNU tar and sha256sum on Linux. The launcher puts the included [Slime source](slime/) and the patched Megatron checkout on `PYTHONPATH`. See [framework notes](NOTICE.md).
 
 Mount the repository, Python environment, checkpoint directories, training data and output directory at identical absolute paths on every node. To use your own [merged SFT model](../sft/README.md), skip the download and set `SLIME_MODEL_PATH` to its absolute path.
 
