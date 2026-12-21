@@ -1,7 +1,10 @@
 /sft/ms-swift/
 /rl/Megatron-LM/
 **/.prepare-*/
+/.local/
 **/.env
+**/.env.*
+!**/.env.example
 **/.venv/
 **/__pycache__/
 **/.pytest_cache/
