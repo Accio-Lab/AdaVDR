@@ -83,7 +83,7 @@ The three panels compare **GRPO**, the variant **without necessity weighting**, 
   <img src="assets/training_curves.png" alt="GRPO, no-necessity-weight, and NASA-GRPO training curves" width="100%">
 </div>
 
-Pale and dark lines show raw and smoothed rewards. The curve without necessity weighting is approximately digitized from the training-dashboard screenshot.
+Pale and dark lines show raw and smoothed rewards.
 
 # AdaVDR
 
