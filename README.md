@@ -33,14 +33,18 @@
   <a href="https://huggingface.co/datasets/Accio-Lab/VDR-EE-Benchmark">
     <img src="https://img.shields.io/badge/%F0%9F%A4%97-Data-yellow" alt="Hugging Face Data">
   </a>
-  <a href="https://github.com/Accio-Lab/AdaVDR">
-    <img src="https://img.shields.io/badge/%F0%9F%A4%97-Model-yellow" alt="Hugging Face Model">
+  <a href="https://huggingface.co/Accio-Lab/AdaVDR-SFT-9B">
+    <img src="https://img.shields.io/badge/🤗-SFT%209B-yellow" alt="AdaVDR-SFT-9B on Hugging Face">
+  </a>
+  <a href="https://huggingface.co/Accio-Lab/AdaVDR-RL-9B">
+    <img src="https://img.shields.io/badge/🤗-RL%209B-yellow" alt="AdaVDR-RL-9B on Hugging Face">
   </a>
 </div>
 
 # 🔥 News
 
-- [2026/12] Our paper **AdaVDR** has been accepted at **ICLR 2027**! 🎉 Training code, model checkpoints, and training data are coming soon!
+- [2026/12] We released the [SFT](sft/README.md) and [NASA-GRPO](rl/README.md) training code and both [9B checkpoints](#model-checkpoints).
+- [2026/12] Our paper **AdaVDR** has been accepted at **ICLR 2027**! 🎉
 - [2026/10] We released the **[VDR-EE benchmark](https://huggingface.co/datasets/Accio-Lab/VDR-EE-Benchmark)** and evaluation code.
 - [2026/10] We updated our paper, with the main update being the RL algorithm **NASA-GRPO**, a necessity-aware segment-guided credit assignment method, improving accuracy over the SFT model by **14.0 percentage points on VideoDR** and **7.2 percentage points on VDR-EE**.
 - [2026/08] We released the AdaVDR paper on arXiv.
@@ -51,8 +55,9 @@ Release progress is tracked below:
 
 - [x] Release the paper
 - [x] Release the VDR-EE benchmark and evaluation code
-- [ ] Release AdaVDR model weights
-- [ ] Release training data and code
+- [x] Release AdaVDR model weights
+- [x] Release SFT and RL training code
+- [ ] Release training data
 
 # Overview
 
@@ -118,7 +123,23 @@ VDR-EE covers single- and multi-entity questions as well as short-, medium-, and
   <img src="assets/VDR_EE_cases.png" alt="Representative VDR-EE benchmark cases" width="100%">
 </div>
 
+## Model checkpoints
+
+| Model | Training stage | Hugging Face | Training code |
+| --- | --- | --- | --- |
+| AdaVDR-SFT-9B | Supervised fine-tuning, merged epoch 5 | [Download](https://huggingface.co/Accio-Lab/AdaVDR-SFT-9B) | [SFT guide](sft/README.md) |
+| AdaVDR-RL-9B | NASA-GRPO, step 39 | [Download](https://huggingface.co/Accio-Lab/AdaVDR-RL-9B) | [RL guide](rl/README.md) |
+
+Both checkpoints contain the full BF16 model. For tool-enabled evaluation, follow the [evaluation guide](eval/README.md). Training requires separately prepared annotations and videos.
+
 ## Training
+
+Start with the [SFT recipe](sft/README.md) or use the published SFT weights to [train with NASA-GRPO](rl/README.md). To inspect the launch commands without submitting a job, run the following from the repository root.
+
+```bash
+bash sft/scripts/train.sh --dry-run
+bash rl/scripts/train.sh --dry-run
+```
 
 AdaVDR-9B is initialized from **Qwen3.5-9B** and trained in two stages:
 
@@ -127,11 +148,11 @@ AdaVDR-9B is initialized from **Qwen3.5-9B** and trained in two stages:
 
 NASA-GRPO consists of the following components:
 
-- **Outcome reward:** Evaluates final-answer correctness and penalizes invalid rollouts or those reaching the turn limit.
-- **Segment-guided evidence reward:** Credits correct target entities and external facts needed to answer the question. Previously obtained clues are not credited again.
-- **Model-conditioned necessity weighting:** Tests whether the current policy can recover the same information without a tool and reduces credit for bypassable calls. The policy snapshot is refreshed at each RL iteration.
-- **Tool-type reward normalization:** Normalizes process rewards within each tool type to balance tools with different positive-reward rates, then scales the process signal to match the outcome advantage.
-- **Tool-level credit assignment:** Applies outcome feedback to all generated tokens and local process credit only to tokens of the credited tool action.
+- **Outcome reward** — Evaluates final-answer correctness and penalizes invalid rollouts or those reaching the turn limit.
+- **[Segment-guided evidence reward](rl/adavdr/rewards/evidence.py)** — Credits correct target entities and external facts needed to answer the question. Previously obtained clues are not credited again.
+- **[Model-conditioned necessity weighting](rl/adavdr/necessity/necessary.py)** — Tests whether the current policy can recover the same information without a tool and reduces credit for bypassable calls. The policy snapshot is refreshed at each RL iteration.
+- **[Tool-type reward normalization](rl/adavdr/rewards/normalize.py)** — Normalizes process rewards within each tool type to balance tools with different positive-reward rates, then scales the process signal to match the outcome advantage.
+- **[Tool-level credit assignment](rl/adavdr/advantage/nasa_grpo.py)** — Applies outcome feedback to all generated tokens and local process credit only to tokens of the credited tool action.
 
 <div align="center">
   <img src="assets/nasa_grpo.png" alt="NASA-GRPO training framework" width="100%">

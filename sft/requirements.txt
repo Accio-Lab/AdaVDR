@@ -1,0 +1,12 @@
+# Install matching CUDA/PyTorch first. Install flash-attn separately after torch.
+-r ms-swift/requirements/framework.txt
+accelerate==1.14.0
+datasets==4.8.4
+decord==0.6.0
+deepspeed==0.19.2
+peft==0.19.1
+qwen-vl-utils==0.0.14
+transformers==5.12.1
+trl==0.29.1
+wandb==0.28.0
+flash-linear-attention==0.5.2

@@ -1,0 +1,12 @@
+max_turns: 20
+vlm_rollout_work_dir: tool_frames
+supported_tools: temporal_grounding,timestamp_grounding,spatio_grounding,image_search,web_search,visit_page
+judge_url: http://127.0.0.1:8000
+rollout_interaction_env_path: adavdr.tools.env
+initial_max_frames: 256
+initial_min_frames: 4
+initial_fps: 2
+initial_min_pixels: 32768
+initial_max_pixels: 65536
+initial_total_pixels: 16777216
+temporal_max_frames: 128

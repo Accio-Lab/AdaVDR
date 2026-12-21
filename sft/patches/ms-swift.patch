@@ -1,0 +1,97 @@
+diff --git a/swift/config/zero3_param_offload.json b/swift/config/zero3_param_offload.json
+new file mode 100644
+index 0000000..17759d2
+--- /dev/null
++++ b/swift/config/zero3_param_offload.json
+@@ -0,0 +1,39 @@
++{
++    "fp16": {
++        "enabled": "auto",
++        "loss_scale": 0,
++        "loss_scale_window": 1000,
++        "initial_scale_power": 16,
++        "hysteresis": 2,
++        "min_loss_scale": 1
++    },
++    "bf16": {
++        "enabled": "auto"
++    },
++    "zero_optimization": {
++        "stage": 3,
++        "offload_optimizer": {
++            "device": "none",
++            "pin_memory": true
++        },
++        "offload_param": {
++            "device": "cpu",
++            "pin_memory": true
++        },
++        "overlap_comm": false,
++        "contiguous_gradients": true,
++        "sub_group_size": 1000000000,
++        "reduce_bucket_size": "auto",
++        "stage3_prefetch_bucket_size": "auto",
++        "stage3_param_persistence_threshold": "auto",
++        "stage3_max_live_parameters": 1000000000,
++        "stage3_max_reuse_distance": 1000000000,
++        "stage3_gather_16bit_weights_on_model_save": true
++    },
++    "gradient_accumulation_steps": "auto",
++    "gradient_clipping": "auto",
++    "steps_per_print": 2000,
++    "train_batch_size": "auto",
++    "train_micro_batch_size_per_gpu": "auto",
++    "wall_clock_breakdown": false
++}
+diff --git a/swift/model/models/qwen.py b/swift/model/models/qwen.py
+index 209d5bc..7d00ec7 100644
+--- a/swift/model/models/qwen.py
++++ b/swift/model/models/qwen.py
+@@ -658,21 +658,15 @@ register_model(
+ 
+ 
+ def _get_new_read_video_func(read_video_func, read_backend):
+-    if read_backend == 'torchvision':
+-
+-        def _new_read_video(ele: dict):
+-            try:
+-                return read_video_func(ele)
+-            except Exception:
+-                from swift.template import load_file  # base64
+-                ele['video'] = load_file(ele['video'])
+-                return read_video_func(ele)
+-    else:
+-
+-        def _new_read_video(ele: dict):
+-            from swift.template import load_file
+-            ele['video'] = load_file(ele['video'])
++    def _new_read_video(ele: dict):
++        try:
+             return read_video_func(ele)
++        except Exception:
++            from swift.template import load_file  # base64
++
++            copied_ele = dict(ele)
++            copied_ele['video'] = load_file(ele['video'])
++            return read_video_func(copied_ele)
+ 
+     return _new_read_video
+ 
+@@ -723,6 +717,17 @@ def patch_qwen_vl_utils(vision_process):
+                 backends[read_backend] = _new_read_video
+             elif backends is None:  # keye_vl
+                 setattr(vision_process, func_key, _new_read_video)
++    # qwen-vl-utils falls back to the backend stored under the "torchvision"
++    # key when the selected reader fails. Some downloaded training videos use
++    # AV1, which the bundled decord cannot open, while torchvision's fallback
++    # is both slow and may omit video_fps. Keep decord as the fast primary
++    # reader and opt into torchcodec for that fallback path.
++    if (
++        os.getenv('SWIFT_TORCHCODEC_FALLBACK') == '1'
++        and isinstance(backends, dict)
++        and 'torchcodec' in backends
++    ):
++        backends['torchvision'] = backends['torchcodec']
+     vision_process._patch = True
+     return res
+ 

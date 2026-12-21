@@ -1,0 +1,159 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "temporal_grounding",
+      "description": "Locate the video span containing a relevant event or visual clue.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "temporal_target": {
+            "type": "string",
+            "description": "The event or visual clue to locate."
+          },
+          "temporal_span": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Start and end timestamps in HH:MM:SS format."
+          }
+        },
+        "required": [
+          "temporal_target",
+          "temporal_span"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "timestamp_grounding",
+      "description": "Select a representative timestamp where the visual evidence is visible.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "visual_target": {
+            "type": "string",
+            "description": "The visible target or scene to inspect."
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "A timestamp in HH:MM:SS format."
+          }
+        },
+        "required": [
+          "visual_target",
+          "timestamp"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "spatio_grounding",
+      "description": "Optionally isolate a localized person, object, logo, or text region at the latest grounded timestamp. Skip this tool for event or whole-scene evidence.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "visual_target": {
+            "type": "string",
+            "description": "The localized visible target."
+          },
+          "bbox": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "Normalized xyxy coordinates [x_min,y_min,x_max,y_max] in 0-1000."
+          }
+        },
+        "required": [
+          "visual_target",
+          "bbox"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "image_search",
+      "description": "Search using a grounded video frame. Use bbox when a spatial crop exists; otherwise search the complete timestamp frame.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "visual_query": {
+            "type": "string",
+            "description": "Description of the visible entity or scene to identify."
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "A previously grounded timestamp in HH:MM:SS format."
+          },
+          "bbox": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "Optional normalized xyxy crop in 0-1000 coordinates."
+          }
+        },
+        "required": [
+          "visual_query",
+          "timestamp"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "web_search",
+      "description": "Search the web for external textual facts.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "The focused web search query."
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "visit_page",
+      "description": "Open a public search-result page when its snippet is insufficient.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The public HTTP(S) page URL."
+          },
+          "query": {
+            "type": "string",
+            "description": "The information to extract from the page."
+          }
+        },
+        "required": [
+          "url"
+        ]
+      }
+    }
+  }
+]
