@@ -31,15 +31,22 @@
     <img src="https://img.shields.io/badge/arXiv-Paper-b31b1b.svg" alt="Paper">
   </a>
   <a href="https://huggingface.co/datasets/Accio-Lab/VDR-EE-Benchmark">
-    <img src="https://img.shields.io/badge/%F0%9F%A4%97-Data-yellow" alt="Hugging Face Data">
+    <img src="https://img.shields.io/badge/%F0%9F%A4%97-VDR--EE%20Benchmark-yellow" alt="VDR-EE Benchmark" title="Open the VDR-EE Benchmark on Hugging Face">
   </a>
   <a href="https://huggingface.co/Accio-Lab/AdaVDR-SFT-9B">
-    <img src="https://img.shields.io/badge/🤗-SFT%209B-yellow" alt="AdaVDR-SFT-9B on Hugging Face">
+    <img src="https://img.shields.io/badge/%F0%9F%A4%97-AdaVDR--SFT--9B-yellow" alt="AdaVDR-SFT-9B" title="Open the AdaVDR-SFT-9B checkpoint on Hugging Face">
   </a>
   <a href="https://huggingface.co/Accio-Lab/AdaVDR-RL-9B">
-    <img src="https://img.shields.io/badge/🤗-RL%209B-yellow" alt="AdaVDR-RL-9B on Hugging Face">
+    <img src="https://img.shields.io/badge/%F0%9F%A4%97-AdaVDR--RL--9B-yellow" alt="AdaVDR-RL-9B" title="Open the AdaVDR-RL-9B checkpoint on Hugging Face">
   </a>
 </div>
+
+<p align="center">
+  <a href="#model-checkpoints">Checkpoints</a> ·
+  <a href="#supervised-fine-tuning">SFT training</a> ·
+  <a href="#reinforcement-learning-with-nasa-grpo">RL training</a> ·
+  <a href="eval/README.md">Evaluation</a>
+</p>
 
 # 🔥 News
 
@@ -134,19 +141,65 @@ Both checkpoints contain the full BF16 model. For tool-enabled evaluation, follo
 
 ## Training
 
-Start with the [SFT recipe](sft/README.md) or use the published SFT weights to [train with NASA-GRPO](rl/README.md). To inspect the launch commands without submitting a job, run the following from the repository root.
+AdaVDR starts from **Qwen3.5-9B**. [Supervised fine-tuning](#supervised-fine-tuning) teaches the model to choose tools and reflect on their results. [NASA-GRPO](#reinforcement-learning-with-nasa-grpo) then trains the policy to find evidence and avoid unnecessary tool calls. You can start directly with RL using the published SFT checkpoint.
+
+Run the commands from the repository root. Use separate Python 3.11 environments for SFT and RL. Replace the example paths under `/shared` with your own data and output paths. To preview either training command without launching a job, append `--dry-run` to its `train.sh` invocation.
+
+### Supervised fine-tuning
+
+The [SFT recipe](sft/configs/adavdr_9b.sh) uses rank-8 LoRA for five epochs on one node with eight GPUs. We trained on 2,844 verified trajectories. Prepare [multimodal JSONL and videos](sft/README.md#training-data) and install [the matching PyTorch and CUDA stack](sft/README.md#environment).
 
 ```bash
-bash sft/scripts/train.sh --dry-run
-bash rl/scripts/train.sh --dry-run
+bash scripts/prepare_framework.sh sft
+python -m pip install -r sft/requirements.txt
+python -m pip install --no-build-isolation flash-attn==2.8.3
+python -m pip install --no-deps -e ./sft/ms-swift
+
+DATASET_PATHS=/shared/data/sft.jsonl \
+OUTPUT_DIR=/shared/runs/adavdr-sft \
+bash sft/scripts/train.sh
 ```
 
-AdaVDR-9B is initialized from **Qwen3.5-9B** and trained in two stages:
+After training, set `ADAPTER_DIR` to the final checkpoint directory containing `adapter_config.json`. Merge it into a new `sft/ckpt` directory, which the RL launcher reads by default.
 
-- **SFT** on 2.9K verified trajectories initializes adaptive tool use and reflection.
-- **RL Training — NASA-GRPO** further refines the SFT policy with outcome feedback and necessity-aware process credit.
+```bash
+bash sft/scripts/merge_lora.sh "$ADAPTER_DIR" "$PWD/sft/ckpt"
+```
 
-NASA-GRPO consists of the following components:
+### Reinforcement learning with NASA-GRPO
+
+We used 928 annotated questions and sampled eight responses per question on two eight-GPU nodes. In the [RL environment](rl/README.md#environment), prepare the patched Megatron-LM framework and the Python dependencies. The repository includes the [Slime training runtime](rl/slime/) and [AdaVDR algorithm code](rl/adavdr/).
+
+```bash
+bash scripts/prepare_framework.sh rl
+python -m pip install -r rl/requirements.txt
+```
+
+**Starting from the published SFT model?** Run this command only if you skipped the SFT stage.
+
+```bash
+hf download Accio-Lab/AdaVDR-SFT-9B --local-dir sft/ckpt
+```
+
+Prepare [the RL annotations](rl/README.md#data-and-preprocessing), including evidence clues and necessity probes. Start Ray, copy [`rl/.env.example`](rl/.env.example) to `rl/.env`, and [configure the judge, retrieval services and storage](rl/README.md#services-and-training). Use paths accessible from every worker. Image search sends selected video crops to external services, so use data approved for that purpose.
+
+```bash
+source rl/.env
+export SLIME_TRAIN_DATA=/shared/data/rl.jsonl
+export RUN_DIR=/shared/runs/adavdr-rl
+bash rl/scripts/preprocess.sh
+SLIME_NUM_ROLLOUTS=40 bash rl/scripts/train.sh
+```
+
+The example runs rollouts 0–39, ending at the step used for the released RL checkpoint. The default training limit is 1,000 rollouts. After the Ray job finishes, [export the native checkpoint](rl/README.md#initialization-resume-and-export) to a new Hugging Face model directory.
+
+```bash
+bash rl/scripts/export_hf.sh "$RUN_DIR/checkpoints" 39 /shared/models/AdaVDR-RL-9B
+```
+
+### How NASA-GRPO assigns credit
+
+The [rollout loop](rl/adavdr/rollout/generate.py) tracks the evidence acquired at each turn. The following components determine which actions receive credit.
 
 - **Outcome reward** — Evaluates final-answer correctness and penalizes invalid rollouts or those reaching the turn limit.
 - **[Segment-guided evidence reward](rl/adavdr/rewards/evidence.py)** — Credits correct target entities and external facts needed to answer the question. Previously obtained clues are not credited again.
